@@ -1,0 +1,822 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#0d0f12">
+<title>猎杀对决 · HUNT SHOWDOWN</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  :root {
+    --bg: #0d0f12;
+    --bg-2: #161a1f;
+    --bg-3: #1f242c;
+    --bg-4: #2a3038;
+    --accent: #c94545;
+    --accent-2: #e8a44a;
+    --gold: #d4af37;
+    --text: #e8e6e3;
+    --text-dim: #8a8a8a;
+    --border: #2f343d;
+    --good: #5cb85c;
+  }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    font-size: 14px;
+    line-height: 1.5;
+    overflow-x: hidden;
+    padding-top: env(safe-area-inset-top);
+  }
+
+  /* 顶部 */
+  .topbar {
+    background: linear-gradient(180deg, #1a1d22 0%, #0d0f12 100%);
+    border-bottom: 2px solid var(--accent);
+    padding: 14px 16px;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .brand { display: flex; align-items: center; gap: 10px; }
+  .brand-mark {
+    width: 30px; height: 30px;
+    background: var(--accent);
+    color: #fff;
+    display: flex; align-items: center; justify-content: center;
+    font-weight: 900; font-size: 16px;
+    border-radius: 4px;
+    transform: rotate(-3deg);
+    box-shadow: 0 2px 0 rgba(0,0,0,0.4);
+  }
+  .brand-text h1 { font-size: 16px; letter-spacing: 2px; font-weight: 900; }
+  .brand-text .sub { font-size: 10px; color: var(--text-dim); letter-spacing: 1px; }
+  .player-stats { text-align: right; font-size: 11px; color: var(--text-dim); }
+  .player-stats .blood { color: var(--accent-2); font-size: 14px; font-weight: 700; margin-top: 2px; }
+
+  /* Tab */
+  .tabs {
+    position: fixed; bottom: 0; left: 0; right: 0;
+    background: rgba(13, 15, 18, 0.95);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+    border-top: 1px solid var(--border);
+    display: flex;
+    z-index: 100;
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+  .tab {
+    flex: 1;
+    padding: 8px 2px;
+    text-align: center;
+    color: var(--text-dim);
+    font-size: 10px;
+    cursor: pointer;
+    border: none;
+    background: transparent;
+    border-top: 2px solid transparent;
+    transition: color 0.2s;
+  }
+  .tab.active { color: var(--accent); border-top-color: var(--accent); }
+  .tab .icon { font-size: 20px; display: block; margin-bottom: 2px; line-height: 1; }
+
+  /* 内容 */
+  .content { padding: 12px 12px 90px; max-width: 720px; margin: 0 auto; }
+  .section { display: none; animation: fadeIn 0.25s; }
+  .section.active { display: block; }
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
+
+  /* 卡片 */
+  .card {
+    background: var(--bg-2);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 12px;
+    margin-bottom: 10px;
+    position: relative;
+    overflow: hidden;
+  }
+  .card::before {
+    content: ""; position: absolute;
+    top: 0; left: 0; width: 3px; height: 100%;
+    background: var(--accent);
+  }
+
+  /* 统计块 */
+  .stats-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+    margin-bottom: 12px;
+  }
+  .stat-tile {
+    background: var(--bg-2);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 10px 4px;
+    text-align: center;
+  }
+  .stat-tile-val { font-size: 18px; font-weight: 800; color: var(--accent); }
+  .stat-tile-lbl { font-size: 10px; color: var(--text-dim); letter-spacing: 1px; margin-top: 2px; }
+
+  /* 段标题 */
+  .section-title {
+    font-size: 11px;
+    color: var(--text-dim);
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    margin: 8px 0 10px;
+    padding-left: 8px;
+    border-left: 2px solid var(--accent);
+  }
+
+  /* 筛选条 */
+  .filter-bar {
+    display: flex;
+    gap: 6px;
+    margin-bottom: 10px;
+    overflow-x: auto;
+    padding-bottom: 4px;
+  }
+  .filter-bar::-webkit-scrollbar { display: none; }
+  .filter-chip {
+    flex-shrink: 0;
+    background: var(--bg-2);
+    border: 1px solid var(--border);
+    color: var(--text-dim);
+    padding: 6px 14px;
+    border-radius: 16px;
+    font-size: 12px;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  .filter-chip.active { background: var(--accent); color: #fff; border-color: var(--accent); }
+
+  /* TODO 项 */
+  .todo-item {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    padding: 12px;
+    background: var(--bg-2);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    margin-bottom: 8px;
+    position: relative;
+    transition: background 0.2s, opacity 0.2s;
+  }
+  .todo-item.completed { opacity: 0.5; }
+  .todo-item.completed .todo-title { text-decoration: line-through; }
+  .todo-check {
+    width: 22px; height: 22px;
+    border: 2px solid var(--text-dim);
+    border-radius: 4px;
+    flex-shrink: 0;
+    margin-top: 1px;
+    cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+    transition: all 0.2s;
+    color: #fff;
+    font-size: 14px;
+    font-weight: 900;
+  }
+  .todo-check.checked { background: var(--accent); border-color: var(--accent); }
+  .todo-body { flex: 1; min-width: 0; }
+  .todo-title { font-size: 14px; font-weight: 600; margin-bottom: 2px; }
+  .todo-desc { font-size: 12px; color: var(--text-dim); word-break: break-word; }
+  .todo-meta { display: flex; gap: 8px; margin-top: 6px; flex-wrap: wrap; align-items: center; }
+  .badge {
+    display: inline-block;
+    padding: 2px 8px;
+    border-radius: 3px;
+    font-size: 10px;
+    font-weight: 700;
+    background: var(--bg-4);
+    color: var(--text-dim);
+    letter-spacing: 0.5px;
+  }
+  .badge.diff-easy { background: rgba(92, 184, 92, 0.2); color: var(--good); }
+  .badge.diff-mid  { background: rgba(232, 164, 74, 0.2); color: var(--accent-2); }
+  .badge.diff-hard { background: rgba(201, 69, 69, 0.2); color: var(--accent); }
+  .todo-reward { color: var(--gold); font-size: 11px; font-weight: 700; }
+  .todo-del {
+    background: none; border: none;
+    color: var(--text-dim);
+    font-size: 22px; cursor: pointer;
+    padding: 0 4px; line-height: 1;
+    align-self: flex-start;
+  }
+
+  /* 武器卡 */
+  .weapon-card {
+    background: var(--bg-2);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 12px;
+    margin-bottom: 10px;
+    position: relative;
+    cursor: pointer;
+    transition: transform 0.1s;
+  }
+  .weapon-card:active { transform: scale(0.99); }
+  .weapon-card.selected { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent) inset; }
+  .weapon-head { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 8px; gap: 8px; }
+  .weapon-name { font-size: 15px; font-weight: 700; }
+  .weapon-type { font-size: 10px; color: var(--text-dim); text-transform: uppercase; letter-spacing: 1px; margin-top: 2px; }
+  .weapon-stats { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 14px; font-size: 11px; }
+  .stat-row { display: flex; justify-content: space-between; align-items: center; }
+  .stat-label { color: var(--text-dim); }
+  .stat-bar {
+    width: 70px; height: 5px;
+    background: var(--bg-4);
+    border-radius: 3px;
+    overflow: hidden;
+  }
+  .stat-bar-fill { height: 100%; background: var(--accent-2); border-radius: 3px; }
+  .stat-na { color: var(--text-dim); font-size: 10px; }
+
+  /* 装备槽 */
+  .loadout-slot {
+    background: var(--bg-2);
+    border: 1px dashed var(--border);
+    border-radius: 6px;
+    padding: 12px;
+    margin-bottom: 8px;
+  }
+  .loadout-slot.filled { border-style: solid; border-color: var(--accent); }
+  .slot-label { font-size: 10px; color: var(--text-dim); letter-spacing: 1px; text-transform: uppercase; }
+  .slot-value { font-size: 14px; font-weight: 600; margin-top: 4px; }
+  .slot-empty { color: var(--text-dim); font-weight: 400; font-size: 13px; }
+
+  /* 角色 */
+  .hunter-card {
+    background: var(--bg-2);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 12px;
+    margin-bottom: 10px;
+    cursor: pointer;
+    transition: transform 0.1s;
+  }
+  .hunter-card:active { transform: scale(0.99); }
+  .hunter-card.current { border-color: var(--gold); box-shadow: 0 0 0 1px var(--gold) inset; }
+  .hunter-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+  .hunter-name { font-size: 16px; font-weight: 800; letter-spacing: 1px; }
+  .hunter-perk {
+    background: rgba(212, 175, 55, 0.12);
+    color: var(--gold);
+    border-left: 2px solid var(--gold);
+    padding: 6px 8px;
+    border-radius: 2px;
+    font-size: 11px;
+    margin-top: 8px;
+  }
+  .hunter-perk .perk-name { font-weight: 700; }
+  .hunter-stats {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 6px;
+    margin-top: 10px;
+    text-align: center;
+  }
+  .hunter-stat {
+    background: var(--bg-3);
+    padding: 6px 2px;
+    border-radius: 3px;
+  }
+  .hunter-stat-val { font-size: 14px; font-weight: 700; color: var(--accent-2); }
+  .hunter-stat-lbl { font-size: 9px; color: var(--text-dim); letter-spacing: 1px; margin-top: 2px; }
+
+  /* 按钮 */
+  .btn {
+    background: var(--accent);
+    color: #fff;
+    border: none;
+    padding: 10px 16px;
+    border-radius: 4px;
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+    letter-spacing: 1px;
+    transition: transform 0.1s;
+  }
+  .btn:active { transform: scale(0.97); }
+  .btn-ghost { background: transparent; color: var(--text-dim); border: 1px solid var(--border); }
+
+  /* FAB */
+  .fab {
+    position: fixed;
+    bottom: calc(75px + env(safe-area-inset-bottom));
+    right: 16px;
+    width: 54px; height: 54px;
+    border-radius: 50%;
+    background: var(--accent);
+    color: #fff;
+    border: none;
+    font-size: 28px;
+    font-weight: 900;
+    box-shadow: 0 4px 14px rgba(201, 69, 69, 0.45);
+    cursor: pointer;
+    z-index: 50;
+    line-height: 1;
+  }
+
+  /* 模态框 */
+  .modal-mask {
+    position: fixed; inset: 0;
+    background: rgba(0, 0, 0, 0.7);
+    z-index: 200;
+    display: none;
+    align-items: flex-end;
+    justify-content: center;
+  }
+  .modal-mask.show { display: flex; animation: fadeIn 0.2s; }
+  .modal {
+    background: var(--bg-2);
+    width: 100%;
+    max-width: 500px;
+    max-height: 88vh;
+    border-radius: 12px 12px 0 0;
+    padding: 16px;
+    overflow-y: auto;
+    padding-bottom: calc(16px + env(safe-area-inset-bottom));
+  }
+  .modal-title { font-size: 16px; font-weight: 800; margin-bottom: 14px; color: var(--accent); letter-spacing: 1px; }
+  .field { margin-bottom: 10px; }
+  .field label { display: block; font-size: 11px; color: var(--text-dim); margin-bottom: 4px; letter-spacing: 1px; }
+  .field input, .field textarea, .field select {
+    width: 100%;
+    background: var(--bg-3);
+    color: var(--text);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    padding: 10px;
+    font-size: 14px;
+    font-family: inherit;
+  }
+  .field input:focus, .field textarea:focus, .field select:focus { outline: none; border-color: var(--accent); }
+  .modal-actions { display: flex; gap: 8px; margin-top: 14px; }
+  .modal-actions .btn { flex: 1; padding: 12px; }
+
+  .empty {
+    text-align: center;
+    padding: 40px 20px;
+    color: var(--text-dim);
+    font-size: 13px;
+  }
+  .empty-icon { font-size: 40px; margin-bottom: 8px; opacity: 0.5; }
+
+  .toast {
+    position: fixed;
+    top: 70px; left: 50%;
+    transform: translateX(-50%);
+    background: var(--bg-3);
+    color: var(--text);
+    padding: 10px 16px;
+    border-radius: 4px;
+    border: 1px solid var(--accent);
+    font-size: 13px;
+    z-index: 300;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.2s;
+  }
+  .toast.show { opacity: 1; }
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="brand">
+    <div class="brand-mark">⚔</div>
+    <div class="brand-text">
+      <h1>猎杀对决</h1>
+      <div class="sub">HUNT SHOWDOWN · TODO</div>
+    </div>
+  </div>
+  <div class="player-stats">
+    <div>猎人 #007</div>
+    <div class="blood">🩸 150 / 150</div>
+  </div>
+</header>
+
+<div class="content">
+  <!-- 任务 -->
+  <section class="section active" id="sec-mission">
+    <div class="stats-grid">
+      <div class="stat-tile"><div class="stat-tile-val" id="stat-total">0</div><div class="stat-tile-lbl">总任务</div></div>
+      <div class="stat-tile"><div class="stat-tile-val" id="stat-done">0</div><div class="stat-tile-lbl">已完成</div></div>
+      <div class="stat-tile"><div class="stat-tile-val" id="stat-reward">0</div><div class="stat-tile-lbl">赏金 $</div></div>
+    </div>
+
+    <div class="filter-bar" id="mission-filter">
+      <div class="filter-chip active" data-filter="all">全部</div>
+      <div class="filter-chip" data-filter="active">进行中</div>
+      <div class="filter-chip" data-filter="done">已完成</div>
+    </div>
+
+    <div id="mission-list"></div>
+  </section>
+
+  <!-- 枪械 -->
+  <section class="section" id="sec-weapon">
+    <div class="section-title">枪械图鉴 · 猎人之选</div>
+    <div id="weapon-list"></div>
+  </section>
+
+  <!-- 装备 -->
+  <section class="section" id="sec-loadout">
+    <div class="section-title">当前装备配置</div>
+    <div id="loadout-slots"></div>
+    <div class="section-title" style="margin-top:18px">点击下方武器装入对应槽位</div>
+    <div id="weapon-picker"></div>
+  </section>
+
+  <!-- 角色 -->
+  <section class="section" id="sec-hunter">
+    <div class="section-title">猎人档案 · 选择出战</div>
+    <div id="hunter-list"></div>
+  </section>
+</div>
+
+<button class="fab" id="fab" title="添加任务">+</button>
+
+<nav class="tabs">
+  <button class="tab active" data-tab="mission"><span class="icon">📜</span>任务</button>
+  <button class="tab" data-tab="weapon"><span class="icon">🔫</span>枪械</button>
+  <button class="tab" data-tab="loadout"><span class="icon">🎒</span>装备</button>
+  <button class="tab" data-tab="hunter"><span class="icon">🧔</span>角色</button>
+</nav>
+
+<!-- 添加/编辑任务 -->
+<div class="modal-mask" id="modal-mask">
+  <div class="modal">
+    <div class="modal-title" id="modal-title">新任务</div>
+    <div class="field">
+      <label>任务名称</label>
+      <input id="m-title" placeholder="例:猎杀沼泽女巫" maxlength="40">
+    </div>
+    <div class="field">
+      <label>任务描述</label>
+      <textarea id="m-desc" rows="2" placeholder="目标细节、地点、注意事项" maxlength="200"></textarea>
+    </div>
+    <div class="field">
+      <label>难度</label>
+      <select id="m-diff">
+        <option value="easy">简单</option>
+        <option value="mid" selected>中等</option>
+        <option value="hard">困难</option>
+      </select>
+    </div>
+    <div class="field">
+      <label>赏金 ($)</label>
+      <input id="m-reward" type="number" value="100" min="0" step="10">
+    </div>
+    <div class="modal-actions">
+      <button class="btn btn-ghost" id="modal-cancel">取消</button>
+      <button class="btn" id="modal-save">⚔ 出战</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+/* ============= 数据 ============= */
+const WEAPONS = [
+  { id: 'w1', name: '温彻斯特 1873', type: '杠杆步枪',   dmg: 84, range: 78, fire: 65, acc: 70, ctrl: 60, ammo: '.45 LC',    price: 158 },
+  { id: 'w2', name: '莫斯伯格 590',   type: '泵动霰弹',   dmg: 95, range: 25, fire: 50, acc: 45, ctrl: 70, ammo: '12号鹿弹',  price: 95  },
+  { id: 'w3', name: '马格南 1856',    type: '左轮手枪',   dmg: 88, range: 55, fire: 40, acc: 60, ctrl: 50, ammo: '.44 弹',    price: 110 },
+  { id: 'w4', name: '斯宾塞 1860',    type: '连发步枪',   dmg: 72, range: 75, fire: 90, acc: 55, ctrl: 45, ammo: '.56-56',    price: 198 },
+  { id: 'w5', name: '卡宾枪 1891',    type: '半自动步枪', dmg: 68, range: 72, fire: 80, acc: 65, ctrl: 55, ammo: '7.62×54R', price: 240 },
+  { id: 'w6', name: '博蒙特 1894',    type: '双管手枪',   dmg: 92, range: 30, fire: 35, acc: 50, ctrl: 40, ammo: '.41 短弹',  price: 88  },
+  { id: 'w7', name: '猎人斧',         type: '近战',       dmg: 120,range: 0,  fire: 0,  acc: 0,  ctrl: 80, ammo: '-',         price: 60  },
+  { id: 'w8', name: '炸药包',         type: '投掷物',     dmg: 200,range: 0,  fire: 0,  acc: 0,  ctrl: 20, ammo: '×3',        price: 45  },
+];
+
+const HUNTERS = [
+  { id: 'h1', name: '麦克·怀特',  perk: '迅捷步伐', perkDesc: '移动速度 +15%,翻滚不消耗体力', hp: 150, stam: 80, dmg: 60, stealth: 75, current: true },
+  { id: 'h2', name: '艾拉·摩根',  perk: '猎犬之心', perkDesc: '对野兽伤害 +25%,嗅到危险示警', hp: 150, stam: 70, dmg: 80, stealth: 60, current: false },
+  { id: 'h3', name: '山姆·凯奇',  perk: '战场医生', perkDesc: '医疗速度 +30%,药剂效果 +20%',   hp: 175, stam: 65, dmg: 55, stealth: 50, current: false },
+];
+
+/* ============= 状态 ============= */
+const state = {
+  missions: [],
+  loadout: { primary: null, secondary: null, melee: null, tool: null },
+  currentHunter: 'h1',
+  filter: 'all',
+};
+
+const SLOT_DEF = [
+  { key: 'primary',   label: '主武器',   types: ['杠杆步枪','连发步枪','半自动步枪','泵动霰弹'] },
+  { key: 'secondary', label: '副武器',   types: ['左轮手枪','双管手枪'] },
+  { key: 'melee',     label: '近战',     types: ['近战'] },
+  { key: 'tool',      label: '投掷/工具', types: ['投掷物'] },
+];
+
+function seedMissions() {
+  state.missions = [
+    { id: id(), title: '猎杀:沼泽女巫',     desc: '黄昏沼泽洞穴,注意瘴气与召唤物',     diff: 'hard', reward: 350, done: false },
+    { id: id(), title: '回收:失踪猎人装备', desc: '废弃矿洞内找到 3 件物品后撤离',     diff: 'mid',  reward: 180, done: false },
+    { id: id(), title: '消灭:狼群首领',     desc: '密西西比河畔,夜间最危险',           diff: 'mid',  reward: 220, done: true  },
+    { id: id(), title: '悬赏:猎人 B',       desc: '在 Lawson Station 火车站发现目标', diff: 'hard', reward: 400, done: false },
+  ];
+}
+
+function id() { return Date.now() + Math.floor(Math.random() * 1000); }
+
+function save() {
+  try { localStorage.setItem('hunt_state', JSON.stringify(state)); } catch (e) {}
+}
+function load() {
+  try {
+    const raw = localStorage.getItem('hunt_state');
+    if (raw) {
+      const s = JSON.parse(raw);
+      Object.assign(state, s);
+      // 同步 HUNTERS 的当前状态
+      const cur = HUNTERS.find(h => h.id === state.currentHunter);
+      if (cur) HUNTERS.forEach(h => h.current = (h === cur));
+    } else {
+      seedMissions();
+      save();
+    }
+  } catch (e) { seedMissions(); }
+}
+
+/* ============= 渲染 ============= */
+function render() {
+  renderMissions();
+  renderWeapons();
+  renderLoadout();
+  renderHunters();
+}
+
+function renderMissions() {
+  const list = document.getElementById('mission-list');
+  const filtered = state.missions.filter(m => {
+    if (state.filter === 'active') return !m.done;
+    if (state.filter === 'done')   return m.done;
+    return true;
+  });
+
+  if (filtered.length === 0) {
+    list.innerHTML = '<div class="empty"><div class="empty-icon">🎯</div>暂无任务<br>点击右下角 + 添加</div>';
+  } else {
+    list.innerHTML = filtered.map(m => `
+      <div class="todo-item ${m.done ? 'completed' : ''}" data-id="${m.id}">
+        <div class="todo-check ${m.done ? 'checked' : ''}">${m.done ? '✓' : ''}</div>
+        <div class="todo-body">
+          <div class="todo-title">${esc(m.title)}</div>
+          ${m.desc ? `<div class="todo-desc">${esc(m.desc)}</div>` : ''}
+          <div class="todo-meta">
+            <span class="badge diff-${m.diff}">${diffLabel(m.diff)}</span>
+            <span class="todo-reward">💰 $${m.reward}</span>
+          </div>
+        </div>
+        <button class="todo-del" data-del="${m.id}" title="删除">×</button>
+      </div>
+    `).join('');
+  }
+
+  document.getElementById('stat-total').textContent  = state.missions.length;
+  document.getElementById('stat-done').textContent   = state.missions.filter(m => m.done).length;
+  document.getElementById('stat-reward').textContent = state.missions.filter(m => m.done).reduce((s, m) => s + Number(m.reward || 0), 0);
+}
+
+function renderWeapons() {
+  const list = document.getElementById('weapon-list');
+  list.innerHTML = WEAPONS.map(w => `
+    <div class="weapon-card">
+      <div class="weapon-head">
+        <div>
+          <div class="weapon-name">${w.name}</div>
+          <div class="weapon-type">${w.type} · ${w.ammo}</div>
+        </div>
+        <div class="badge">$${w.price}</div>
+      </div>
+      <div class="weapon-stats">
+        <div class="stat-row"><span class="stat-label">伤害</span>${bar(w.dmg)}</div>
+        <div class="stat-row"><span class="stat-label">射程</span>${bar(w.range)}</div>
+        <div class="stat-row"><span class="stat-label">射速</span>${bar(w.fire)}</div>
+        <div class="stat-row"><span class="stat-label">精准</span>${bar(w.acc)}</div>
+        <div class="stat-row"><span class="stat-label">操控</span>${bar(w.ctrl)}</div>
+      </div>
+    </div>
+  `).join('');
+}
+
+function renderLoadout() {
+  const slots = document.getElementById('loadout-slots');
+  slots.innerHTML = SLOT_DEF.map(c => {
+    const w = state.loadout[c.key];
+    return `<div class="loadout-slot ${w ? 'filled' : ''}">
+      <div class="slot-label">${c.label}</div>
+      <div class="slot-value">${w ? `${w.name} <span class="badge">${w.type}</span>` : '<span class="slot-empty">未装备 · 在下方选择</span>'}</div>
+    </div>`;
+  }).join('');
+
+  const picker = document.getElementById('weapon-picker');
+  picker.innerHTML = WEAPONS.map(w => {
+    const slot = SLOT_DEF.find(c => c.types.includes(w.type));
+    const equipped = Object.values(state.loadout).some(v => v && v.id === w.id);
+    return `<div class="weapon-card ${equipped ? 'selected' : ''}" data-equip="${w.id}" data-slot="${slot ? slot.key : ''}">
+      <div class="weapon-head">
+        <div>
+          <div class="weapon-name">${w.name}</div>
+          <div class="weapon-type">→ ${slot ? slot.label : '无法装备'}</div>
+        </div>
+        <span class="badge" style="${equipped ? 'color:var(--accent)' : ''}">${equipped ? '✓ 已装备' : '点击装备'}</span>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function renderHunters() {
+  const list = document.getElementById('hunter-list');
+  list.innerHTML = HUNTERS.map(h => `
+    <div class="hunter-card ${h.current ? 'current' : ''}" data-hunter="${h.id}">
+      <div class="hunter-head">
+        <div>
+          <div class="hunter-name">${h.name}</div>
+          <div class="weapon-type">${h.current ? '★ 当前出战的猎人' : '点击出战'}</div>
+        </div>
+        <div class="badge">${h.current ? '在编' : '待命'}</div>
+      </div>
+      <div class="hunter-perk">
+        <span class="perk-name">${h.perk}</span> · ${h.perkDesc}
+      </div>
+      <div class="hunter-stats">
+        <div class="hunter-stat"><div class="hunter-stat-val">${h.hp}</div><div class="hunter-stat-lbl">生命</div></div>
+        <div class="hunter-stat"><div class="hunter-stat-val">${h.stam}</div><div class="hunter-stat-lbl">体力</div></div>
+        <div class="hunter-stat"><div class="hunter-stat-val">${h.dmg}</div><div class="hunter-stat-lbl">伤害</div></div>
+        <div class="hunter-stat"><div class="hunter-stat-val">${h.stealth}</div><div class="hunter-stat-lbl">隐匿</div></div>
+      </div>
+    </div>
+  `).join('');
+}
+
+/* ============= 工具 ============= */
+function esc(s) { return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+function diffLabel(d) { return { easy: '简单', mid: '中等', hard: '困难' }[d] || d; }
+function bar(v) {
+  if (!v) return '<span class="stat-na">—</span>';
+  const pct = Math.max(0, Math.min(100, v));
+  return `<div class="stat-bar"><div class="stat-bar-fill" style="width:${pct}%"></div></div>`;
+}
+function toast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  clearTimeout(toast._t);
+  toast._t = setTimeout(() => t.classList.remove('show'), 1600);
+}
+
+/* ============= 事件 ============= */
+// Tab 切换
+document.querySelectorAll('.tab').forEach(t => {
+  t.addEventListener('click', () => {
+    const name = t.dataset.tab;
+    document.querySelectorAll('.tab').forEach(x => x.classList.toggle('active', x === t));
+    document.querySelectorAll('.section').forEach(s => s.classList.toggle('active', s.id === 'sec-' + name));
+    document.getElementById('fab').style.display = (name === 'mission') ? 'flex' : 'none';
+  });
+});
+
+// FAB
+document.getElementById('fab').addEventListener('click', () => openModal(null));
+
+// 任务:勾选 & 删除
+document.getElementById('mission-list').addEventListener('click', e => {
+  const del = e.target.closest('[data-del]');
+  if (del) {
+    state.missions = state.missions.filter(m => m.id !== Number(del.dataset.del));
+    save(); renderMissions();
+    toast('任务已移除');
+    return;
+  }
+  const item = e.target.closest('.todo-item');
+  if (item) {
+    const m = state.missions.find(x => x.id === Number(item.dataset.id));
+    if (m) { m.done = !m.done; save(); renderMissions(); }
+  }
+});
+
+// 长按任务编辑
+let pressTimer = null;
+const list = document.getElementById('mission-list');
+list.addEventListener('touchstart', e => {
+  const item = e.target.closest('.todo-item');
+  if (!item) return;
+  const id = Number(item.dataset.id);
+  pressTimer = setTimeout(() => {
+    const m = state.missions.find(x => x.id === id);
+    if (m) openModal(m);
+  }, 600);
+}, { passive: true });
+['touchend','touchmove','touchcancel','mousedown','mouseup','mousemove'].forEach(ev => {
+  list.addEventListener(ev, e => {
+    if (ev === 'mousedown') {
+      const item = e.target.closest('.todo-item');
+      if (!item) return;
+      const id = Number(item.dataset.id);
+      pressTimer = setTimeout(() => {
+        const m = state.missions.find(x => x.id === id);
+        if (m) openModal(m);
+      }, 600);
+    } else {
+      clearTimeout(pressTimer);
+    }
+  });
+});
+list.addEventListener('contextmenu', e => {
+  e.preventDefault();
+  const item = e.target.closest('.todo-item');
+  if (!item) return;
+  const m = state.missions.find(x => x.id === Number(item.dataset.id));
+  if (m) openModal(m);
+});
+
+// 筛选
+document.getElementById('mission-filter').addEventListener('click', e => {
+  const c = e.target.closest('.filter-chip');
+  if (!c) return;
+  document.querySelectorAll('#mission-filter .filter-chip').forEach(x => x.classList.toggle('active', x === c));
+  state.filter = c.dataset.filter;
+  save(); renderMissions();
+});
+
+// 装备切换
+document.getElementById('weapon-picker').addEventListener('click', e => {
+  const c = e.target.closest('[data-equip]');
+  if (!c) return;
+  const slot = c.dataset.slot;
+  const w = WEAPONS.find(x => x.id === c.dataset.equip);
+  if (!slot || !w) { toast('该武器无法装备'); return; }
+  if (state.loadout[slot] && state.loadout[slot].id === w.id) {
+    state.loadout[slot] = null;
+    toast(`已卸下 ${w.name}`);
+  } else {
+    state.loadout[slot] = w;
+    toast(`已装备 ${w.name}`);
+  }
+  save(); renderLoadout();
+});
+
+// 猎人切换
+document.getElementById('hunter-list').addEventListener('click', e => {
+  const c = e.target.closest('[data-hunter]');
+  if (!c) return;
+  const id = c.dataset.hunter;
+  HUNTERS.forEach(h => h.current = (h.id === id));
+  state.currentHunter = id;
+  save(); renderHunters();
+  const h = HUNTERS.find(x => x.id === id);
+  toast(`已出战: ${h.name}`);
+});
+
+// 模态框
+const mask = document.getElementById('modal-mask');
+function openModal(m) {
+  document.getElementById('m-title').value  = m ? m.title  : '';
+  document.getElementById('m-desc').value   = m ? m.desc   : '';
+  document.getElementById('m-diff').value   = m ? m.diff   : 'mid';
+  document.getElementById('m-reward').value = m ? m.reward : 100;
+  document.getElementById('modal-title').textContent = m ? '编辑任务' : '新任务';
+  mask.dataset.edit = m ? m.id : '';
+  mask.classList.add('show');
+  setTimeout(() => document.getElementById('m-title').focus(), 100);
+}
+function closeModal() { mask.classList.remove('show'); }
+document.getElementById('modal-cancel').addEventListener('click', closeModal);
+mask.addEventListener('click', e => { if (e.target === mask) closeModal(); });
+document.getElementById('modal-save').addEventListener('click', () => {
+  const title  = document.getElementById('m-title').value.trim();
+  if (!title) { document.getElementById('m-title').focus(); return; }
+  const desc   = document.getElementById('m-desc').value.trim();
+  const diff   = document.getElementById('m-diff').value;
+  const reward = Number(document.getElementById('m-reward').value) || 0;
+  const editId = mask.dataset.edit;
+  if (editId) {
+    const m = state.missions.find(x => x.id === Number(editId));
+    if (m) { m.title = title; m.desc = desc; m.diff = diff; m.reward = reward; }
+  } else {
+    state.missions.unshift({ id: id(), title, desc, diff, reward, done: false });
+  }
+  save(); renderMissions();
+  closeModal();
+  toast(editId ? '任务已更新' : '任务已派出');
+});
+
+/* ============= 初始化 ============= */
+load();
+render();
+</script>
+</body>
+</html>
